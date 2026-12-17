@@ -1,0 +1,30 @@
+name: Asset checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: node scripts/build.mjs
+      - run: node scripts/check.mjs
+      - name: Confirm drafts cannot pass release
+        shell: bash
+        run: |
+          if node scripts/check.mjs --release; then
+            echo "Expected the unapproved starter drafts to fail release checks."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: sws-draft-assets
+          path: output/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,5 @@
+.tools/
+review-shots/
+*.pdf
+*.pptx
+output/
