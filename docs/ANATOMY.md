@@ -15,3 +15,16 @@ For kit geometry, run the real geometry audits to zero, line-end checks and visu
 No technical drawing has been generated or approved by this starter. Layout previews are typography and brand compositions. Future technical deliverables need both visual verification and technical owner approval of the exact version.
 
 Do not publish to the Anatomy community gallery unless explicitly requested.
+
+## Handoff: brochure figures and photographs
+
+The user explicitly requested new brochure SVG designs using this Anatomy repository, informed by existing SWS documents and potentially selected source photos. Do not substitute generic generated equipment imagery for reference-grounded technical figures.
+
+1. Select the brochure/product and extract a source-backed equipment/connection brief. Keep private reference excerpts out of public code and CI.
+2. Use photos to understand actual equipment, access and appearance, while distinguishing what is visible from what needs an owner/manufacturer reference. Record provenance and reuse permission before publication.
+3. Write the parts/ports list and build reproducible SVG geometry with the relevant pinned Anatomy kit/example. New brochure drawings can use its isometric construction; do not redesign existing website wireframes as a side effect.
+4. Run applicable kit audits and line checks; inspect complete native-size artwork plus 4x junctions. Keep figures readable on phones and in A4 print.
+5. Export a self-contained static vector for the brochure; interactive motion is optional for a separate web explainer and must not be required to understand the printed figure.
+6. Obtain technical/content approval for the exact figure and record evidence. A visually polished figure or source photo is not a certified treatment design.
+
+The existing checkout was verified at the pin on 17 December 2026. The capture tool was used to review typography layouts, not to validate any new equipment geometry. No new equipment figure exists at this handoff.

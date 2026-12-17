@@ -2,6 +2,10 @@
 
 Asset studio for Smart Water Systems: brochures, information slides, technical illustrations and reusable brand components.
 
+## Next implementation agent
+
+Read [the handoff](docs/HANDOFF.md), [brochure manager brief](docs/BROCHURE-MANAGER.md) and [repository rules](AGENTS.md). The private-manager/customer-link architecture and per-share pricing choice are accepted; the management app and Cloudflare resources are not built yet. Local reference archives stay outside this public repository.
+
 ## Start
 
 Node 22+ and Git. No npm dependencies or external runtime requests.
