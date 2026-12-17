@@ -1,0 +1,81 @@
+// Optional local integration test with synthetic content and amounts.
+import { once } from 'node:events'
+import assert from 'node:assert/strict'
+import { localStore, start, launch, browserEngine } from './local.mjs'
+import { writeFile, mkdir } from 'node:fs/promises'
+
+const browser=await launch(browserEngine())
+const store=localStore()
+const server=start(store,0)
+await once(server,'listening')
+const origin='http://127.0.0.1:'+server.address().port
+const page=await browser.newPage()
+page.setDefaultTimeout(5000)
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+async function capture(name) {
+  await page.evaluate(()=>document.fonts.ready)
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name)
+  await page.screenshot({path:'.local/'+name+'.png',fullPage:true})
+}
+try {
+  await mkdir('.local',{recursive:true})
+  await page.goto(origin)
+  await page.waitForSelector('.entry')
+  await capture('library')
+  await page.setViewportSize({width:390,height:844})
+  await capture('mobile')
+  await page.fill('#query','missing')
+  assert.equal(await page.locator('.entry').count(),0)
+  await page.fill('#query','softener')
+  assert.equal(await page.locator('.entry').count(),1)
+  await page.click('#one')
+  await page.fill('[name=title]','Synthetic one-off')
+  await page.fill('[name=body]','Check your site details before a visit.')
+  await page.fill('[name=notes]','Secret note')
+  await page.selectOption('[name=format]','Square')
+  await page.click('#editor button')
+  const draft=await page.getAttribute('#detail a','href')
+  const output=await (await fetch(origin+draft)).text()
+  assert.match(output,/Synthetic one-off/)
+  assert.doesNotMatch(output,/Secret note/)
+  await capture('square')
+  await page.click('[data-page=book]')
+  await page.selectOption('#prices select','from')
+  await page.fill('#prices input[type=number]','987654')
+  await page.click('#prices button')
+  await page.waitForSelector('#apply')
+  await capture('impact')
+  await page.click('#apply')
+  await page.waitForSelector('#apply',{state:'detached'})
+  await page.click('[data-page=library]')
+  await page.click('.entry')
+  await page.click('summary:text("Review and publish")')
+  await page.fill('[name=evidence]','Synthetic test only')
+  await page.check('#publish input[type=checkbox]')
+  await page.click('#publish button')
+  for (const value of ['no','yes']) {
+    await page.selectOption('#share select',value)
+    await page.click('#share button')
+    const url=await page.inputValue('#url')
+    const customer=await browser.newPage({viewport:{width:390,height:844}})
+    await customer.goto(url+'?priced=yes')
+    assert.equal((await customer.innerText('body')).includes('987.654'),value==='yes')
+    assert.ok(await customer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await customer.close()
+    const pdf=await fetch(url+'?download=pdf&priced=true')
+    assert.equal(pdf.headers.get('content-type'),'application/pdf')
+    await writeFile('.local/test-'+value+'.pdf',Buffer.from(await pdf.arrayBuffer()))
+    page.once('dialog',dialog=>dialog.accept())
+    await page.click('[data-row="0"]')
+    await page.waitForSelector('[data-row="0"]',{state:'detached'})
+    assert.equal((await fetch(url+'?download=pdf')).status,404)
+    await page.click('[data-page=library]')
+  }
+  assert.deepEqual(errors,[])
+  console.log('Library, one-off, price book, editions, PDF and revocation passed.')
+} finally {
+  await browser.close()
+  server.close()
+  store.close()
+}

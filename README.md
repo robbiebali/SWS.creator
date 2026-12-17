@@ -4,7 +4,7 @@ Asset studio for Smart Water Systems: brochures, information slides, technical i
 
 ## Next implementation agent
 
-Read [the handoff](docs/HANDOFF.md), [brochure manager brief](docs/BROCHURE-MANAGER.md) and [repository rules](AGENTS.md). The private-manager/customer-link architecture and per-share pricing choice are accepted; the management app and Cloudflare resources are not built yet. Local reference archives stay outside this public repository.
+Read [the handoff](docs/HANDOFF.md), [brochure manager brief](docs/BROCHURE-MANAGER.md) and [repository rules](AGENTS.md). The private-manager/customer-link architecture and per-share pricing choice are accepted; the [local manager](manager/README.md) runs with `node manager/local.mjs` on Node 24. Cloudflare resources are unprovisioned. Local reference archives stay outside this public repository.
 
 ## Start
 

@@ -1,5 +1,7 @@
 # SWS.creator implementation handoff
 
+> Historical foundation snapshot. The [local manager](../manager/README.md) now implements the first development pass, including one-off drafts. See its verification and deployment notes before continuing.
+
 Prepared 17 December 2026. This is the public-safe handoff; workspace-local HANDOFF.md contains reference paths and private operational context.
 
 ## Objective

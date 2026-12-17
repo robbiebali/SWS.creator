@@ -3,3 +3,8 @@ review-shots/
 *.pdf
 *.pptx
 output/
+
+.local/
+.dev.vars*
+.wrangler/
+node_modules/
