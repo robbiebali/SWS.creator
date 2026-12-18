@@ -29,10 +29,21 @@ export async function hash(data) {
 export function snapshots(renderer, bucket) {
   if (!renderer || !bucket) return undefined
   return async (source,metadata) => {
+    // One immutable PDF per share/draft, exact edition and UTC day.
+    const sourceHash = await hash(source)
+    const identity = [metadata.share,metadata.draft,metadata.revision,metadata.priceRevision,
+      metadata.created.slice(0,10),sourceHash]
+    const key = 'snapshots/'+await hash(JSON.stringify(identity))+'.pdf'
+    const cached = await bucket.get(key)
+    if (cached) return cached.arrayBuffer()
     const pdf = await renderer(source)
     const sha256 = await hash(pdf)
-    const key = 'snapshots/'+crypto.randomUUID()+'.pdf'
-    await bucket.put(key,pdf,{customMetadata:{...metadata,sha256}})
-    return pdf
+    const saved = await bucket.put(key,pdf,{
+      onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/pdf'},
+      customMetadata:{...metadata,sourceHash,sha256}
+    })
+    if (saved) return pdf
+    // Concurrent renders must serve the same bytes as the winning write.
+    return (await bucket.get(key)).arrayBuffer()
   }
 }

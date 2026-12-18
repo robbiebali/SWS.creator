@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { authorize } from './access.mjs';
 
-const env = { ACCESS_ISSUER: 'https://example.cloudflareaccess.com', ACCESS_AUD: 'studio', OWNER_SUB: 'owner' };
+const env = { ACCESS_ISSUER: 'https://example.cloudflareaccess.com', ACCESS_AUD: 'studio', OWNER_EMAIL: 'owner@example.invalid', EDITOR_EMAIL: 'editor@example.invalid' };
 const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
 const pair = await crypto.subtle.generateKey({
   ...algorithm, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1])
@@ -15,7 +15,7 @@ const request = token => new Request('https://example.invalid', {
 
 async function sign(changes = {}, header = {}) {
   const now = Math.floor(Date.now() / 1000);
-  const claims = { iss: env.ACCESS_ISSUER, aud: ['other', env.ACCESS_AUD], sub: env.OWNER_SUB,
+  const claims = { iss: env.ACCESS_ISSUER, aud: ['other', env.ACCESS_AUD], sub: 'abc', email: env.OWNER_EMAIL,
     iat: now, nbf: now, exp: now + 300, ...changes };
   const data = encode({ alg: 'RS256', kid: 'test', ...header }) + '.' + encode(claims);
   const signature = await crypto.subtle.sign(algorithm, pair.privateKey, Buffer.from(data));
@@ -25,10 +25,11 @@ async function sign(changes = {}, header = {}) {
 test('requires a signed, active application owner and refreshes signing keys', async t => {
   const fetchKeys = t.mock.method(globalThis, 'fetch', async () => Response.json({ keys: [key] }));
   const token = await sign();
-  assert.equal(await authorize(request(token), env), 'owner');
+  assert.equal(await authorize(request(token), env), 'owner:abc');
+  assert.equal(await authorize(request(await sign({email:env.EDITOR_EMAIL})),env),'editor:abc');
   assert.equal(fetchKeys.mock.calls[0].arguments[0], env.ACCESS_ISSUER + '/cdn-cgi/access/certs');
-  assert.equal(await authorize(request(token), { ...env, OWNER_SUB: '' }), null);
-  for (const changes of [{ iss: 'other' }, { aud: ['other'] }, { sub: 'guest' }, { exp: 0 },
+  assert.equal(await authorize(request(token), { ...env, OWNER_EMAIL: '' }), null);
+  for (const changes of [{ iss: 'other' }, { aud: ['other'] }, { email: 'guest@example.invalid' }, {email:undefined}, {sub:''}, { exp: 0 },
     { exp: undefined }, { nbf: 1e11 }, { iat: 1e11 }, { nbf: 'invalid' }]) {
     assert.equal(await authorize(request(await sign(changes)), env), null);
   }

@@ -35,6 +35,7 @@ async function request(payload, done) {
     if (!res.ok || data.error) throw Error(data.error || 'Request failed. Reload to try again.')
     const previous = state
     state = data
+    for (const button of document.querySelectorAll('nav button:not([data-page="library"])')) button.hidden=!!state.editor
     done(data, previous)
   } catch (error) {
     $('#message').textContent = error.message
@@ -106,7 +107,8 @@ function results() {
     <button id="edit">Edit draft</button></div>
     ${proof(item)}
     ${item.notes ? `<details><summary>Private notes</summary><p>${escape(item.notes)}</p></details>` : ''}
-    ${single ? `<a class="button" download href="/api/draft/${encodeURIComponent(item.id)}">Download draft HTML</a>` : `
+    ${state.pdfAvailable ? `<a class="button" download href="/api/draft/${encodeURIComponent(item.id)}?download=pdf">Download draft PDF</a>` : ''}
+    ${single || state.editor ? `<a class="button" download href="/api/draft/${encodeURIComponent(item.id)}">Download draft HTML</a>` : `
       ${item.published ? `<form id="share"><strong>Live edition · r${item.published}</strong>
       ${state.pricingEnabled ? '' : '<small>All prices are hidden. Priced links will show prices when restored in the price book.</small>'}
       <div class="row"><select aria-label="Customer pricing"><option value="no">Without prices</option><option value="yes">With prices</option></select>

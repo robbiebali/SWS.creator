@@ -18,9 +18,15 @@ export function localStore(path=':memory:') {
         bind:(...args)=>({run:()=>({meta:statement.run(...args)})})
       }
     }}),
-    bucket:{put(key,pdf,{customMetadata}) {
-      db.prepare('INSERT INTO snapshots VALUES(?,?,?)').run(key,pdf,JSON.stringify(customMetadata))
-    }},
+    bucket:{
+      get(key) {
+        const row=db.prepare('SELECT pdf FROM snapshots WHERE key=?').get(key)
+        return row && new Blob([row.pdf])
+      },
+      put(key,pdf,{customMetadata}) {
+        return db.prepare('INSERT OR IGNORE INTO snapshots VALUES(?,?,?)').run(key,pdf,JSON.stringify(customMetadata)).changes
+      }
+    },
     close:()=>db.close()
   }
 }

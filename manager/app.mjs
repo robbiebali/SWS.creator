@@ -40,6 +40,25 @@ async function customer(url, token, services) {
   return reply(pdf,'application/pdf',{'Content-Disposition':`attachment; filename="SWS-${date}-r${item.revision}.pdf"`})
 }
 
+// Keep large internal SVG proofs compressed in storage and off the public rendering path.
+async function privateView(state) {
+  if (!state.proofArchive) return view(state)
+  const bytes=Uint8Array.from(atob(state.proofArchive), c=>c.charCodeAt(0))
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const proofs=await new Response(stream).json()
+  return view({...state,proofs})
+}
+
+async function managerView(state,actor,services) {
+  const result=await privateView(state)
+  const editor=actor.startsWith('editor:')
+  if (editor) {
+    result.prices=result.prices.map(({id,name})=>({id,name}))
+    result.shares=[]
+  }
+  return {...result,editor,pdfAvailable:!!services.snapshot}
+}
+
 async function command(request,url,services,actor,state) {
   if (request.headers.get('Origin') !== url.origin ||
       request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return fail(403,'Invalid origin or type')
@@ -55,6 +74,7 @@ async function command(request,url,services,actor,state) {
     input=JSON.parse(await new Blob(chunks).text())
   } catch { return fail(400,'Invalid JSON') }
   if (!input || typeof input.action!=='string') return fail(400,'Missing action')
+  if (actor.startsWith('editor:') && input.action!=='save') return fail(403,'Owner access required')
   const conflict = () => fail(409,'The library changed. Reload and review before saving.')
   if (input.version!==state.version) return conflict()
   const previous=state.version
@@ -64,14 +84,14 @@ async function command(request,url,services,actor,state) {
       const plan=await change(state,{...input,action:'preview'},actor)
       previewId=await hash(JSON.stringify([actor,previous,plan.preview]))
       if (input.action==='apply' && input.previewId!==previewId) return fail(409,'Preview these changes first.')
-      if (input.action==='preview') return json({...view(state),preview:plan.preview,previewId})
+      if (input.action==='preview') return json({...await managerView(state,actor,services),preview:plan.preview,previewId})
     }
     result=await change(state,input,actor)
   }
   catch(error) { return fail(400,error.constructor===Error ? error.message : 'Invalid request') }
   const {state:next,preview,token}=result
   if (!preview && !await services.save(previous,next)) return conflict()
-  return json({...view(next), preview, url:token ? url.origin+'/s/'+token : undefined})
+  return json({...await managerView(next,actor,services), preview, url:token ? url.origin+'/s/'+token : undefined})
 }
 
 export async function handle(request,services) {
@@ -85,9 +105,15 @@ export async function handle(request,services) {
     if (request.method==='GET') {
       const file=path==='/'?'/index.html':path
       if (files.has(file)) return reply(await services.read(file),files.get(file))
-      if (path==='/api') return json(view(await services.load() ?? initial()))
+      if (path==='/api') return json(await managerView(await services.load() ?? initial(),actor,services))
       if (path.startsWith('/api/draft/')) {
-        const item=view(await services.load() ?? initial()).items.find(i=>i.kind==='one-off' && '/api/draft/'+i.id===path)
+        const item=(await privateView(await services.load() ?? initial())).items.find(i=>'/api/draft/'+i.id===path)
+        if (item && services.snapshot && url.searchParams.get('download')==='pdf') {
+          const created=new Date().toISOString()
+          const source=await render(item,services.read,{draft:true,date:created.slice(0,10)})
+          const pdf=await services.snapshot(source,{created,draft:item.id,revision:String(item.revision)})
+          return reply(pdf,'application/pdf',{'Content-Disposition':'attachment; filename="SWS-draft-r'+item.revision+'.pdf"'})
+        }
         if (item) return reply(await render(item,services.read,{draft:true}),html,
           {'Content-Disposition':'attachment; filename="SWS-draft.html"'})
       }
@@ -95,5 +121,11 @@ export async function handle(request,services) {
     if (path==='/api' && request.method==='POST')
       return await command(request,url,services,actor,await services.load() ?? initial())
     return fail()
-  } catch { return fail(500,'Studio unavailable') }
+  } catch (error) {
+    if (error?.cause === 'PDF_RATE_LIMIT')
+      return new Response('The PDF service is busy. Wait a minute, then reload this page to download your PDF.',
+        {status:503,headers:{...headers,'Content-Type':'text/plain; charset=utf-8','Retry-After':'60'}})
+    return fail(500,'Studio unavailable')
+  }
 }
+

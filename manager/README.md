@@ -12,12 +12,12 @@ From the repository root, use Node 24 and run `node manager/local.mjs`. Open htt
 
 Run `node --test manager/*.test.mjs` for model, storage, HTTP and signed identity tests. For the browser suite, make the playwright package available through normal Node resolution or NODE_PATH and install Chrome or set CHROME_PATH. Run `node manager/browser.mjs`. This uses an in-memory database, a random loopback port and synthetic amounts. Captures and sample PDFs stay under ignored .local/. Keep all such files out of public artifacts.
 
-## Worker integration status
+## Worker operation
 
-`worker.mjs` is an unprovisioned adapter. Before staging, verify the account, default workers.dev routing and Access protection for manager paths while keeping only /s/{token} public. Disable URL logging on token routes, including upstream traces. Test denial of direct asset access. Never use the local entry point in a Worker.
+The dedicated manager uses Access with email one-time PIN. Configure ACCESS_ISSUER (exact HTTPS team origin), ACCESS_AUD, OWNER_EMAIL and optional EDITOR_EMAIL as private bindings. Keep the application policy and these email settings in sync. Only the signed email claim can grant a role. The owner manages pricing, publishing and shares. Editors may create and update drafts and download proofs. Only /s/{token} is public. Keep bearer URLs out of logs and traces.
 
-- Configure ACCESS_ISSUER (exact HTTPS team origin), ACCESS_AUD and OWNER_SUB privately. Removing the owner subject disables management.
-- Bind DB to new dedicated D1 storage initialized with the schema in storage.mjs. The pilot stores one versioned JSON document with a conservative byte ceiling. Migrate history, sources, variants, options and audit data to separate tables before scaling. Test migration and recovery before using operational data.
-- Configure ASSETS with Worker-first routing, no automatic HTML redirects and only manager/ui plus the referenced assets/brand and assets/fonts masters and licences. Never serve the repository root.
-- PDF support needs a new private R2 binding PRIVATE and a separate private PDF service binding accepting offline HTML and returning application/pdf. These resources and the renderer service have not been created. Validate limits, retention, abuse protection and revocation in staging before use.
-- Live Access, D1, R2 and Worker behavior remain unverified. Photo ingestion, approved product copy, equipment artwork and final artwork review are separate work. No historical amount is active.
+Bind DB to dedicated D1 storage initialized with the schema in storage.mjs. A versioned JSON document keeps a small pilot catalogue together, including a gzip archive of internal proofs. Migrate history and media to separate storage before approaching the document limit. Never put private media in public builds. The public edition projection excludes internal proofs and notes.
+
+Bind ASSETS privately or bundle the allowlisted UI, logo and font files at build time. Route every manager request through the Worker. Never serve the repository root.
+
+BROWSER renders canonical self-contained HTML. PRIVATE is a private R2 bucket with no public domains. The application checks authorization before retrieving a snapshot. A different revision, day, share or rendered source has a separate cache identity. The renderer can rate-limit bursts of new PDFs. Previously downloaded copies remain outside server control. Keep the local development entry point out of deployment bundles.

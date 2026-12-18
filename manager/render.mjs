@@ -49,7 +49,7 @@ footer{margin-top:48px;font-size:15px;color:#506259}
 @media print{html,body{background:white;font-size:${size==='A4'?'12pt':'22pt'};margin:0;padding:0;max-width:none}h1{font-size:3em}header a{display:none}section a{background:none;color:inherit;padding:0}section a::after{content:" · filterbali@gmail.com"}}
 </style><header><img src="${logo}" alt="Smart Water Systems">
 ${draft?'DRAFT · '+escape(item.format):download?'<a href="?download=pdf">Download PDF</a>':''}</header>
-<main><h1>${escape(item.title)}</h1>${draft ? (item.proof||[]).map(pic=>`<figure style="margin:0;break-inside:avoid"><img style="width:auto;max-height:68mm" src="${escape(pic.src)}" alt=""><figcaption>${escape(pic.caption)} · Internal review only</figcaption></figure>`).join('') : ''}<p>${escape(item.body)}</p>
+<main><h1>${escape(item.title)}</h1>${draft ? (item.proof||[]).map(pic=>`<figure style="display:inline-block;vertical-align:top;width:48%;margin:0 1% 0 0;break-inside:avoid;font-size:10pt"><img style="width:auto;max-height:47mm" src="${escape(pic.src)}" alt=""><figcaption>${escape(pic.caption)} · Internal review only</figcaption></figure>`).join('') : ''}<p>${escape(item.body)}</p>
 ${draft ? '' : pricing(item.prices)}</main>
 <footer><span>Smart Water Systems · Bali</span><span>${date?date+' · ':''}Revision ${item.revision}${item.priceRevision!=null?' · Price book '+item.priceRevision:''}</span></footer></html>`
 }

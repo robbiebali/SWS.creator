@@ -115,3 +115,32 @@ test('one enquiry for multiple quote-only entries', async()=>{
   assert.equal(source.split('Enquire about pricing').length,2)
   assert.match(source,/A, B/)
 })
+
+test('signed editor can edit and print private proofs but cannot publish or access pricing',async t=>{
+  const store=localStore()
+  t.after(store.close)
+  const {initial}=await import('./model.mjs')
+  const {gzipSync}=await import('node:zlib')
+  const state=initial()
+  state.version=1
+  state.proofArchive=gzipSync(JSON.stringify({care:[{caption:'Private study',src:'data:image/svg+xml;base64,AAAA'}]})).toString('base64')
+  await store.save(0,state)
+  const services={...store,read,authorize:()=> 'editor:test', snapshot:async (source,meta)=>{
+    assert.match(source,/Private study/)
+    assert.equal(meta.draft,'care')
+    return new Uint8Array([1,2])
+  }}
+  const result=await (await handle(get('/api'),services)).json()
+  assert.equal(result.editor,true)
+  assert.equal('amount' in result.prices[0],false)
+  assert.deepEqual(result.shares,[])
+  for(const action of ['apply','preview','publish','share','revoke','visibility']) {
+    assert.equal((await handle(post({action,version:1}),services)).status,403)
+  }
+  const item=result.items.find(i=>i.id==='care')
+  assert.equal(item.proof[0].caption,'Private study')
+  const response=await handle(post({action:'save',version:1,item:{...item,body:'New draft'}}),services)
+  assert.equal(response.status,200)
+  assert.equal((await store.load()).proofArchive,state.proofArchive)
+  assert.equal((await handle(get('/api/draft/care?download=pdf'),services)).headers.get('content-type'),'application/pdf')
+})
