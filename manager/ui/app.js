@@ -107,6 +107,7 @@ function results() {
     <button id="edit">Edit draft</button></div>
     ${proof(item)}
     ${item.notes ? `<details><summary>Private notes</summary><p>${escape(item.notes)}</p></details>` : ''}
+    <a class="button" target="_blank" rel="noopener" href="/api/draft/${encodeURIComponent(item.id)}?preview=1">Full-page preview</a>
     ${state.pdfAvailable ? `<a class="button" download href="/api/draft/${encodeURIComponent(item.id)}?download=pdf">Download draft PDF</a>` : ''}
     ${single || state.editor ? `<a class="button" download href="/api/draft/${encodeURIComponent(item.id)}">Download draft HTML</a>` : `
       ${item.published ? `<form id="share"><strong>Live edition · r${item.published}</strong>

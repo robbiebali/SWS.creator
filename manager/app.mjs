@@ -115,7 +115,7 @@ export async function handle(request,services) {
           return reply(pdf,'application/pdf',{'Content-Disposition':'attachment; filename="SWS-draft-r'+item.revision+'.pdf"'})
         }
         if (item) return reply(await render(item,services.read,{draft:true}),html,
-          {'Content-Disposition':'attachment; filename="SWS-draft.html"'})
+          url.searchParams.get('preview')==='1' ? {} : {'Content-Disposition':'attachment; filename="SWS-draft.html"'})
       }
     }
     if (path==='/api' && request.method==='POST')

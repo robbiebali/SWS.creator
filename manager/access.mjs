@@ -22,7 +22,8 @@ export async function authorize(request, env) {
     const { iss, aud, sub, email, exp, iat, nbf } = parse(payload);
     if (iss !== issuer || !(Array.isArray(aud) ? aud.includes(audience) : aud === audience)) return null;
 
-    const response = await fetch(issuer + '/cdn-cgi/access/certs', { redirect: 'error' });
+    // Workers rejects redirect: 'error'. Return redirects to us and fail closed below.
+    const response = await fetch(issuer + '/cdn-cgi/access/certs', { redirect: 'manual' });
     if (!response.ok) return null;
     const { keys } = await response.json();
     const jwk = keys.find(k => k.kid === kid && k.kty === 'RSA');

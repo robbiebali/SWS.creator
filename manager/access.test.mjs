@@ -28,6 +28,7 @@ test('requires a signed, active application owner and refreshes signing keys', a
   assert.equal(await authorize(request(token), env), 'owner:abc');
   assert.equal(await authorize(request(await sign({email:env.EDITOR_EMAIL})),env),'editor:abc');
   assert.equal(fetchKeys.mock.calls[0].arguments[0], env.ACCESS_ISSUER + '/cdn-cgi/access/certs');
+  assert.equal(fetchKeys.mock.calls[0].arguments[1].redirect, 'manual');
   assert.equal(await authorize(request(token), { ...env, OWNER_EMAIL: '' }), null);
   for (const changes of [{ iss: 'other' }, { aud: ['other'] }, { email: 'guest@example.invalid' }, {email:undefined}, {sub:''}, { exp: 0 },
     { exp: undefined }, { nbf: 1e11 }, { iat: 1e11 }, { nbf: 'invalid' }]) {
@@ -39,5 +40,7 @@ test('requires a signed, active application owner and refreshes signing keys', a
     assert.equal(await authorize(request(bad), env), null);
   }
   fetchKeys.mock.mockImplementation(async () => Response.error());
+  assert.equal(await authorize(request(token), env), null);
+  fetchKeys.mock.mockImplementation(async () => Response.redirect('https://example.invalid/keys'));
   assert.equal(await authorize(request(token), env), null);
 });

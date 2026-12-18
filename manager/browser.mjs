@@ -35,7 +35,7 @@ try {
   await page.fill('[name=notes]','Secret note')
   await page.selectOption('[name=format]','Square')
   await page.click('#editor button')
-  const draft=await page.getAttribute('#detail a:not([href*=download])','href')
+  const draft=await page.getAttribute('#detail a[download]:not([href*=download])','href')
   const output=await (await fetch(origin+draft)).text()
   assert.match(output,/Synthetic one-off/)
   assert.doesNotMatch(output,/Secret note/)
