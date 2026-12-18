@@ -1,0 +1,49 @@
+{
+  "reviewedOn": "2026-12-17",
+  "sources": [
+    {
+      "id": "site-home",
+      "url": "https://www.smart-bali.com/",
+      "purpose": "Business name, Bali audience, operating since 2001 and public contact details"
+    },
+    {
+      "id": "site-services",
+      "url": "https://www.smart-bali.com/services/",
+      "purpose": "Survey, planning, installation, maintenance, repairs and diagnostics; verify before release"
+    },
+    {
+      "id": "anatomy",
+      "url": "https://github.com/wheresryan22/anatomy",
+      "revision": "1482e8469b0a9e0d8cc18ea2740a01423d29ae80",
+      "purpose": "Optional diagram authoring and verification tooling",
+      "license": "MIT"
+    }
+  ],
+  "assets": [
+    {
+      "paths": [
+        "assets/brand/logo-dark.svg",
+        "assets/brand/logo-light.svg"
+      ],
+      "origin": "Existing Smart Water Systems outlined logo masters, matching the published website",
+      "rights": "Smart Water Systems brand assets; no general reuse licence granted"
+    },
+    {
+      "paths": [
+        "assets/fonts/barlow-condensed-600.woff2"
+      ],
+      "origin": "Existing website font bundle",
+      "license": "SIL OFL 1.1",
+      "licenseFile": "assets/fonts/LICENSE-Barlow.txt"
+    },
+    {
+      "paths": [
+        "assets/fonts/source-sans-3-400.woff2",
+        "assets/fonts/source-sans-3-600.woff2"
+      ],
+      "origin": "Existing website font bundle",
+      "license": "SIL OFL 1.1",
+      "licenseFile": "assets/fonts/LICENSE-Source-Sans-3.txt"
+    }
+  ]
+}

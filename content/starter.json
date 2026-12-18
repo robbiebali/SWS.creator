@@ -1,0 +1,118 @@
+{
+  "status": "draft",
+  "sourceIds": [
+    "site-home",
+    "site-services"
+  ],
+  "contact": {
+    "website": "www.smart-bali.com",
+    "phone": "+62 811 3960 8549",
+    "email": "filterbali@gmail.com"
+  },
+  "brochure": {
+    "title": [
+      "Water treatment.",
+      "Planned around you."
+    ],
+    "intro": [
+      "For homes, villas and businesses in Bali.",
+      "From understanding your supply to ongoing care."
+    ],
+    "sections": [
+      {
+        "title": "Understand your water",
+        "lines": [
+          "Start with the source, intended use and any changes",
+          "you have noticed. Discuss a site survey and testing."
+        ]
+      },
+      {
+        "title": "Plan the right approach",
+        "lines": [
+          "Review treatment options, installation space,",
+          "connections and access for future maintenance."
+        ]
+      },
+      {
+        "title": "Install and care for your system",
+        "lines": [
+          "Discuss installation, commissioning and follow-up",
+          "servicing based on your equipment and water use."
+        ]
+      }
+    ],
+    "cta": "Let’s talk about your water.",
+    "note": "Treatment, testing and ongoing care are agreed for the intended use."
+  },
+  "slides": [
+    {
+      "id": "01-introduction",
+      "eyebrow": "SMART WATER SYSTEMS · BALI",
+      "title": [
+        "Water treatment.",
+        "Planned around you."
+      ],
+      "lines": [
+        "For homes, villas and businesses.",
+        "Operating since 2001."
+      ],
+      "dark": true
+    },
+    {
+      "id": "02-start-with-the-supply",
+      "eyebrow": "UNDERSTAND YOUR WATER",
+      "title": [
+        "Start with",
+        "the supply."
+      ],
+      "lines": [
+        "Tell us where your water comes from.",
+        "Share changes in colour, odour, pressure or flow.",
+        "Agree the assessment and testing needed."
+      ],
+      "dark": false
+    },
+    {
+      "id": "03-plan-early",
+      "eyebrow": "BUILDS & EXISTING PROPERTIES",
+      "title": [
+        "Make room",
+        "for ongoing care."
+      ],
+      "lines": [
+        "Discuss treatment early in a build or renovation.",
+        "Review tanks, pumps, pipework and equipment space.",
+        "Retain access for maintenance."
+      ],
+      "dark": false
+    },
+    {
+      "id": "04-service",
+      "eyebrow": "FROM PLANNING TO FOLLOW-UP",
+      "title": [
+        "Support through",
+        "the system’s life."
+      ],
+      "lines": [
+        "Site surveys, testing and consultation.",
+        "System installation and scheduled maintenance.",
+        "Repairs and diagnostics."
+      ],
+      "dark": false
+    },
+    {
+      "id": "05-next-step",
+      "eyebrow": "LET’S TALK ABOUT YOUR WATER",
+      "title": [
+        "Your property.",
+        "Your supply.",
+        "Your next step."
+      ],
+      "lines": [
+        "Tell us what you need the water to do.",
+        "Contact the team to discuss your project."
+      ],
+      "dark": true
+    }
+  ]
+}
