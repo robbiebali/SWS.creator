@@ -19,12 +19,12 @@ export function initial() {
     notes: 'Review package details, limitations, installation and servicing before publication.',
     variantIds: [id], revision: 1, published: null, updated
   }))
-  return { version: 0, products, variants, options: [], prices, priceRevision: 0,
+  return { version: 0, products, variants, options: [], prices, priceRevision: 0, pricingEnabled: true,
     items, shares: [], history: [], releases: [], audit: [] }
 }
 
-export function view({ version, items, prices, shares }) {
-  return { version, items, prices, shares: shares.map(({ tokenHash, ...summary }) => summary) }
+export function view({ version, items, prices, shares, proofs = {}, pricingEnabled = true }) {
+  return { version, items: items.map(item=>proofs[item.id] ? {...item,proof:proofs[item.id]} : item), prices, pricingEnabled, shares: shares.map(({ tokenHash, ...summary }) => summary) }
 }
 
 function check(valid, message = 'Invalid request.') {
@@ -98,6 +98,12 @@ export async function change(original, command, actor) {
   const event = { version: ++state.version, action, actor, at: new Date().toISOString() }
   let token
   switch (action) {
+    case 'pricingVisibility':
+      check(typeof command.enabled === 'boolean', 'Choose whether to allow prices on priced links.')
+      event.target = 'pricingEnabled'
+      event.before = state.pricingEnabled ?? true
+      event.after = state.pricingEnabled = command.enabled
+      break
     case 'save':
       event.target = save(state, command.item, event.at)
       break
@@ -155,7 +161,7 @@ export async function edition(state, token) {
   if (!release) return null
   const { title, body, language, revision } = release
   const result = { title, body, language, revision }
-  if (share.priced) {
+  if (share.priced && (state.pricingEnabled ?? true)) {
     result.priceRevision = state.priceRevision
     result.prices = release.variantIds.map(id => {
       const { name, basis, amount, installation } = state.prices.find(p => p.id === id)

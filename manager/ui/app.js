@@ -108,6 +108,7 @@ function results() {
     ${item.notes ? `<details><summary>Private notes</summary><p>${escape(item.notes)}</p></details>` : ''}
     ${single ? `<a class="button" download href="/api/draft/${encodeURIComponent(item.id)}">Download draft HTML</a>` : `
       ${item.published ? `<form id="share"><strong>Live edition · r${item.published}</strong>
+      ${state.pricingEnabled ? '' : '<small>All prices are hidden. Priced links will show prices when restored in the price book.</small>'}
       <div class="row"><select aria-label="Customer pricing"><option value="no">Without prices</option><option value="yes">With prices</option></select>
       <button class="primary">Create link</button></div></form>` : ''}
       ${status(item) !== 'Published' ? `<details><summary>Review and publish</summary>
@@ -133,7 +134,8 @@ function results() {
 function proof(i) {
   return `<article class="${escape(i.format)}"><div class="row title"><img width="124" alt="Smart Water Systems" src="/assets/brand/logo-light.svg">
     <small>${i.published && i.published === i.revision ? 'Published' : 'Draft'}</small></div>
-    <h2>${escape(i.title || 'Untitled')}</h2><p>${escape(i.body)}</p>
+    <h2>${escape(i.title || 'Untitled')}</h2>
+    ${(i.proof || []).map(pic=>`<figure><img alt="${escape(pic.caption)}" src="${escape(pic.src)}"><figcaption>${escape(pic.caption)} · Internal review only</figcaption></figure>`).join('')}<p>${escape(i.body)}</p>
     ${variants(i).map(p => `<div class="variant">${escape(p.name)}</div>`).join('')}</article>`
 }
 
@@ -154,14 +156,14 @@ function edit(item) {
   const editor = $('#editor')
   function read() {
     const data = new FormData(editor)
-    return {kind:item.kind,id:item.id,...Object.fromEntries(data),variantIds:data.getAll('variantIds')}
+    return {proof:item.proof,kind:item.kind,id:item.id,...Object.fromEntries(data),variantIds:data.getAll('variantIds')}
   }
   $('#cancel').onclick = () => { if (canLeave()) library() }
   $('#proof').innerHTML = proof(read())
   editor.oninput = () => { dirty = true; $('#proof').innerHTML = proof(read()) }
   editor.onsubmit = e => {
     e.preventDefault()
-    request({action:'save',item:read()}, (data,previous) => {
+    request({action:'save',item:{...read(),proof:undefined}}, (data,previous) => {
       selected = item.id || data.items.find(i => !previous.items.some(old => old.id === i.id))?.id
       query = filter = ''
       library()
@@ -177,7 +179,7 @@ function links(url) {
     ${url ? `<label>New link · copy before leaving this page<input id="url" readonly value="${escape(url)}"></label>
       <button id="copy" class="primary">Copy link</button>` : ''}
     ${rows.map((s,n) => `<div class="row link"><span><strong>${escape(itemById(s.itemId).title)}</strong>
-      <small>${s.priced ? 'With prices' : 'Without prices'} · ${new Date(s.created).toLocaleString()} · ${escape(s.id.slice(0,8))}</small></span>
+      <small>${s.priced ? (state.pricingEnabled ? 'With prices' : 'Priced · globally hidden') : 'Without prices'} · ${new Date(s.created).toLocaleString()} · ${escape(s.id.slice(0,8))}</small></span>
       ${s.revoked ? 'Revoked' : `<button data-row="${n}">Revoke</button>`}</div>`).join('') ||
       '<p>Publish a brochure in the library to create your first link.</p>'}`)
   if (url) $('#copy').onclick = async () => {
@@ -196,7 +198,14 @@ function links(url) {
 }
 
 function book() {
+  const enabled = state.pricingEnabled
+  const count = state.shares.filter(s => s.priced && !s.revoked).length
   screen('book', `<h1>Price book</h1>
+    <div class="row title">
+      <div><strong>${enabled ? 'Prices follow each link’s setting' : 'Prices hidden on all links'}</strong>
+      <small>${count} active priced links · Unpriced links always hide prices.</small></div>
+      <button id="visibility">${enabled ? 'Hide prices on all links' : 'Restore priced links'}</button>
+    </div>
     <p>Change one or more standard variants, then review the impact on linked brochures.</p>
     <form id="prices">${state.prices.map(p => `<fieldset>
       <legend>${escape(p.name)}</legend>
@@ -207,6 +216,16 @@ function book() {
     <button class="primary">Preview changes</button></form>
     <section id="impact"></section>`)
   const form = $('#prices')
+  $('#visibility').onclick = () => {
+    const question = enabled
+      ? 'Hide prices on every customer link and future download? Saved link settings will be kept.'
+      : 'Show approved amounts on all active priced links? Unpriced links will stay unpriced.'
+    if (!canLeave() || !confirm(question)) return
+    request({action:'pricingVisibility',enabled:!enabled}, () => {
+      book()
+      notice(enabled ? 'Prices hidden on all links' : 'Link pricing settings restored')
+    })
+  }
   const rows = [...form.querySelectorAll('fieldset')]
   form.oninput = () => {
     dirty = true

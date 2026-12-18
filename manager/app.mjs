@@ -33,9 +33,10 @@ async function customer(url, token, services) {
   const tokenHash = await hash(token)
   const share = state.shares.find(s=>s.tokenHash===tokenHash)
   const pdf = await snapshot(source,{created,share:share.id,revision:String(item.revision),
-    ...(share.priced ? {priceRevision:String(item.priceRevision)} : {})})
+    ...(item.prices ? {priceRevision:String(item.priceRevision)} : {})})
   // Recheck after the potentially slow render.
-  if (!await edition(await load() ?? initial(),token)) return fail()
+  const current = await edition(await load() ?? initial(),token)
+  if (!current || (item.prices && !current.prices)) return fail()
   return reply(pdf,'application/pdf',{'Content-Disposition':`attachment; filename="SWS-${date}-r${item.revision}.pdf"`})
 }
 

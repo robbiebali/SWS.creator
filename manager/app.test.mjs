@@ -62,3 +62,56 @@ test('public HTML and snapshot input obey share policy, including during revocat
   assert.equal((await handle(new Request(url+'?download=pdf'),publicServices)).status,404)
   assert.equal((await handle(new Request(url),publicServices)).status,404)
 })
+
+test('owner can suppress priced links and downloads without overriding unpriced settings', async t => {
+  const store=localStore()
+  t.after(store.close)
+  const services={...store,read,authorize:()=> 'owner'}
+  const send=async fields=>{
+    const version=(await store.load())?.version ?? 0
+    const response=await handle(post({...fields,version}),services)
+    assert.equal(response.status,200)
+    return response.json()
+  }
+  const id='care'
+  // Synthetic amount and installation scope.
+  const changes=[{id,basis:'fixed',amount:987654,installation:'Synthetic scope'}]
+  const {previewId}=await send({action:'preview',changes})
+  await send({action:'apply',changes,previewId})
+  await send({action:'publish',id,evidence:'Synthetic review'})
+  const {url}=await send({action:'share',id,priced:true})
+  const plain=await send({action:'share',id,priced:false})
+  const toggle=enabled=>send({action:'pricingVisibility',enabled})
+  const download=()=>handle(new Request(url+'?download=pdf'),services)
+  const html=async link=>(await handle(new Request(link+'?priced=true'),services)).text()
+  const assertHidden=source=>{
+    assert.doesNotMatch(source,/987\.654|Synthetic scope|Price book/)
+    assert.equal(source.split('Enquire about pricing').length,2)
+  }
+  assert.match(await html(url),/987\.654/)
+  services.snapshot=async ()=>{
+    assert.equal((await toggle(false)).pricingEnabled,false)
+    return new Uint8Array()
+  }
+  assert.equal((await download()).status,404)
+  assertHidden(await html(url))
+  services.snapshot=async (source,meta)=>{
+    assertHidden(source)
+    assert.equal('priceRevision' in meta,false)
+    return new Uint8Array()
+  }
+  assert.equal((await download()).status,200)
+  const restored=await toggle(true)
+  assert.deepEqual(restored.shares,plain.shares)
+  assert.match(await html(url),/987\.654/)
+  assertHidden(await html(plain.url))
+  assert.deepEqual((await store.load()).audit.slice(-2).map(e=>[e.before,e.after]),[[true,false],[false,true]])
+})
+
+test('one enquiry for multiple quote-only entries', async()=>{
+  const {render}=await import('./render.mjs')
+  const prices=['A','B'].map(name=>({basis:'quote',name,amount:null}))
+  const source=await render({title:'Sample',body:'Synthetic',revision:1,prices},read)
+  assert.equal(source.split('Enquire about pricing').length,2)
+  assert.match(source,/A, B/)
+})
